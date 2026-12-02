@@ -402,4 +402,11 @@ const REDOOR_EVENTS = [
   }
 ]
 },
+{
+  date: "2027-01-30",
+  type: "FESTIVAL",
+  title: "2027 FIRST MUSIC STATION",
+  time: "추후공개",
+  location: "킨텍스"
+},
 ];
