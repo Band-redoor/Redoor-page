@@ -296,6 +296,12 @@ function selectEvents(events, clickedDate = events[0].displayDate || events[0].d
   `;
 
   eventPanel.querySelectorAll(".selected-event").forEach((block, index) => {
+    const calendarButton = document.createElement("button");
+    calendarButton.type = "button";
+    calendarButton.className = "pwa-calendar";
+    calendarButton.textContent = "캘린더에 추가";
+    calendarButton.addEventListener("click", () => exportRedoorCalendar(events[index]));
+    block.appendChild(calendarButton);
     if (index > 0) {
       block.style.marginTop = "42px";
       block.style.paddingTop = "42px";
@@ -355,3 +361,20 @@ if (brandHome) {
 }
 
 renderCalendar();
+
+function exportRedoorCalendar(event) {
+  const date = event.displayDate || event.date;
+  const time = (event.kstTime || event.time || "").match(/^(\d{1,2}):(\d{2})(?:\s*(?:~|-|–)\s*(\d{1,2}):(\d{2}))?$/);
+  const day = date.replaceAll("-", "");
+  const esc = s => String(s || "").replace(/\\/g,"\\\\").replace(/\r?\n/g,"\\n").replace(/;/g,"\\;").replace(/,/g,"\\,");
+  const utc = d => d.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
+  const stamp = (h,m) => new Date(date+"T"+String(h).padStart(2,"0")+":"+m+":00+09:00");
+  const lines = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//REDOOR Fan Page//Calendar//KO","BEGIN:VEVENT","UID:"+encodeURIComponent(date+"-"+event.title+"-"+(event.time||""))+"@band-redoor.github.io","DTSTAMP:"+utc(new Date()),"SUMMARY:"+esc(getEventTitle(event,date)),"LOCATION:"+esc(event.location),"DESCRIPTION:"+esc([event.time,event.ticketOpen].filter(Boolean).join("\n"))];
+  if(time) {
+    const start=stamp(time[1],time[2]); lines.push("DTSTART:"+utc(start));
+    if(time[3]) {const end=stamp(time[3],time[4]); if(end>start)lines.push("DTEND:"+utc(end));}
+  } else {lines.push("DTSTART;VALUE=DATE:"+day);}
+  lines.push("END:VEVENT","END:VCALENDAR");
+  const url=URL.createObjectURL(new Blob([lines.join("\r\n")+"\r\n"],{type:"text/calendar;charset=utf-8"}));
+  const a=document.createElement("a");a.href=url;a.download="REDOOR-"+day+".ics";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
